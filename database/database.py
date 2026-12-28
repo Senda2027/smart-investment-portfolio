@@ -1,54 +1,20 @@
-import os
 import sqlite3
 from pathlib import Path
-
-DB_PATH = Path(os.environ.get("PORTFOLIO_DB", str(Path(__file__).resolve().parent / "investimentos.db")))
-
+DB=Path(__file__).parent/'portfolio.db'
 def connect():
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(DB_PATH)
-    con.row_factory = sqlite3.Row
-    return con
-
-def init_db():
-    with connect() as con:
-        con.execute("""CREATE TABLE IF NOT EXISTS ativos (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            nome TEXT NOT NULL, categoria TEXT NOT NULL,
-            quantidade REAL NOT NULL CHECK(quantidade > 0),
-            preco_medio REAL NOT NULL CHECK(preco_medio >= 0),
-            preco_atual REAL NOT NULL CHECK(preco_atual >= 0)
-        )""")
-
-def listar():
-    with connect() as con:
-        return [dict(r) for r in con.execute("SELECT * FROM ativos ORDER BY nome, id")]
-
-def adicionar(nome, categoria, quantidade, preco_medio, preco_atual):
-    if not nome.strip() or quantidade <= 0 or min(preco_medio, preco_atual) < 0:
-        raise ValueError("Dados inválidos para o ativo")
-    with connect() as con:
-        con.execute("INSERT INTO ativos(nome,categoria,quantidade,preco_medio,preco_atual) VALUES(?,?,?,?,?)",
-                    (nome.strip(), categoria, quantidade, preco_medio, preco_atual))
-
-def atualizar(id_, nome, categoria, quantidade, preco_medio, preco_atual):
-    if not nome.strip() or quantidade <= 0 or min(preco_medio, preco_atual) < 0:
-        raise ValueError("Dados inválidos para o ativo")
-    with connect() as con:
-        con.execute("UPDATE ativos SET nome=?, categoria=?, quantidade=?, preco_medio=?, preco_atual=? WHERE id=?",
-                    (nome.strip(), categoria, quantidade, preco_medio, preco_atual, id_))
-
-def excluir(id_):
-    with connect() as con:
-        con.execute("DELETE FROM ativos WHERE id=?", (id_,))
-
+    c=sqlite3.connect(DB);c.row_factory=sqlite3.Row;return c
+def init():
+    with connect() as c:c.execute('CREATE TABLE IF NOT EXISTS assets(id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, qty REAL NOT NULL CHECK(qty>0), cost REAL NOT NULL CHECK(cost>=0), price REAL NOT NULL CHECK(price>=0))')
+def all_assets():
+    with connect() as c:return [dict(x) for x in c.execute('SELECT * FROM assets ORDER BY name')]
+def save(name,category,qty,cost,price,id=None):
+    if not name.strip() or qty<=0 or min(cost,price)<0:raise ValueError('Invalid asset')
+    with connect() as c:
+        if id is None:c.execute('INSERT INTO assets(name,category,qty,cost,price) VALUES(?,?,?,?,?)',(name.strip(),category,qty,cost,price))
+        else:c.execute('UPDATE assets SET name=?,category=?,qty=?,cost=?,price=? WHERE id=?',(name.strip(),category,qty,cost,price,id))
+def delete(id):
+    with connect() as c:c.execute('DELETE FROM assets WHERE id=?',(id,))
 def demo():
-    if listar():
-        return False
-    exemplos = [("Tesouro IPCA+", "Renda fixa", 3, 1000, 1050),
-                ("ETF Brasil", "ETF", 12, 110, 118),
-                ("FII Exemplo", "FII", 20, 95, 91),
-                ("Ação Exemplo", "Ações", 8, 40, 45)]
-    for row in exemplos:
-        adicionar(*row)
+    if all_assets():return False
+    for a in [('Tesouro Exemplo','Renda fixa',4,950,1000),('ETF Exemplo','ETF',15,105,117),('FII Exemplo','FII',22,92,97),('Acao Exemplo','Ações',30,35,39)]:save(*a)
     return True
